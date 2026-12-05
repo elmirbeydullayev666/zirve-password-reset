@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sınaq Ritmi · Hesabı sil</title>
+  <style>
+    body{margin:0;background:#f4f8fc;color:#0f2942;font:17px/1.55 system-ui,sans-serif}
+    main{max-width:34rem;margin:3rem auto;padding:1.5rem;background:white;border-radius:1rem}
+    h1{line-height:1.15} label{display:block;margin:1rem 0}
+    input:not([type=checkbox]),button{display:block;box-sizing:border-box;width:100%;padding:.7rem;
+      border:1px solid #9ab1c6;border-radius:.5rem;font:inherit}
+    button{margin:1rem 0;background:#a42030;border-color:#a42030;color:white}
+    button:disabled{opacity:.65} @media(max-width:38rem){main{margin:1rem}}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sınaq Ritmi hesabını sil</h1>
+    <p>Hesab, serverdəki profil və onunla əlaqəli istifadə qeydləri silinəcək. Bu addımı geri qaytarmaq olmur.</p>
+    <p>Sınaq tarixçəsi cihazda saxlanır. Cihazdakı nüsxəni silmək üçün tətbiqdə hesabı sil və ya Android ayarlarında Sınaq Ritminin yaddaşını təmizlə.</p>
+    <form id="delete-form">
+      <label>E-poçt <input name="email" type="email" autocomplete="username" required></label>
+      <label>Cari şifrə <input name="password" type="password" autocomplete="current-password" required></label>
+      <label><input type="checkbox" required> Hesabımın həmişəlik silinməsini təsdiqləyirəm.</label>
+      <button type="submit">Hesabı həmişəlik sil</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p>Hesabına daxil ola bilmirsənsə, hesabı və ona bağlı məlumatları silmək üçün <a href="mailto:sinaqritmi@gmail.com?subject=S%C4%B1naq%20Ritmi%20hesab%C4%B1n%C4%B1%20silm%C9%99k">e-poçtla müraciət et</a>. Müraciətdə hesabın e-poçt ünvanını göstər. Şifrəni göndərmə.</p>
+    <p><a href="privacy.html">Məxfilik siyasəti</a></p>
+  </main>
+  <script type="module">
+    // Set the same public Supabase project values as on the password reset page.
+    const projectUrl = "https://rpynobmekvscagjyvphz.supabase.co";
+    const publicKey = "sb_publishable_y7bGCadzVAJSYxM5VQZPoA_c_xz9-gZ";
+    const form = document.querySelector("#delete-form");
+    const button = form.querySelector("button");
+    const status = document.querySelector("#status");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (publicKey === "YOUR_PUBLISHABLE_KEY") {
+        status.textContent = "Hesab silmə xidməti hələ qoşulmayıb.";
+        return;
+      }
+      button.disabled = true;
+      status.textContent = "Hesab yoxlanılır…";
+      const fields = new FormData(form);
+      form.elements.password.value = "";
+      try {
+        const headers = { "Content-Type": "application/json", apikey: publicKey };
+        const auth = await fetch(projectUrl + "/auth/v1/token?grant_type=password", {
+          method: "POST", headers,
+          body: JSON.stringify({ email: String(fields.get("email")).trim().toLowerCase(), password: fields.get("password") }),
+        });
+        if (!auth.ok) {
+          status.textContent = "E-poçt və şifrəni yoxla və yenidən cəhd et.";
+          return;
+        }
+        const { access_token: token } = await auth.json();
+        const result = await fetch(projectUrl + "/functions/v1/delete-account", {
+          method: "POST", headers: { ...headers, Authorization: "Bearer " + token },
+        });
+        if (!result.ok || (await result.json()).deleted !== true) {
+          status.textContent = "Hesabın silinməsi təsdiqlənmədi. Yenidən cəhd et.";
+          return;
+        }
+        form.reset();
+        form.hidden = true;
+        status.textContent = "Sınaq Ritmi hesabı silindi.";
+      } catch {
+        status.textContent = "Serverə qoşulmaq alınmadı. Bağlantını yoxla və yenidən cəhd et.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
